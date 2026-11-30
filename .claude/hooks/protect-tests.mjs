@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const TEST_FILE = /(^|\/)(__tests__|tests?|e2e)\/|\.(test|spec)\.[cm]?[jt]sx?$|(^|\/)test_[^/]+\.py$|_test\.py$/;
-const GUARDRAIL = /^(\.github\/|\.claude\/|CLAUDE\.md$|CODEOWNERS$|docs\/workflow-rules\.md$|(vitest|playwright|jest)\.config\.|pytest\.ini$|conftest\.py$)/;
+const GUARDRAIL = /^(\.github\/|\.claude\/|CLAUDE\.md$|CODEOWNERS$|docs\/workflow-rules\.md$)|(^|\/)((vitest|playwright|jest)\.config\.|pytest\.ini$|conftest\.py$|pyproject\.toml$)/;
 const DESTRUCTIVE = /(^|[\s;&|(])(rm|mv|cp|truncate|unlink|tee|sed\s+-i|perl\s+-[a-z]*i|git\s+(checkout|restore|rm|mv|reset|stash|clean))\b|>{1,2}/;
 
 const root = process.env.CLAUDE_PROJECT_DIR || process.cwd();
