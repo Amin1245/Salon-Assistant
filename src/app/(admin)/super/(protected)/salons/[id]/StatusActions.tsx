@@ -9,9 +9,13 @@ import { buttonDanger, buttonSecondary } from "@/components/admin/ui";
 
 type Action = { label: string; next: ShopStatus; danger?: boolean; confirm?: string };
 
-function actionsFor(status: ShopStatus): Action[] {
+/**
+ * A paused salon is resumed either on its trial (only while the trial date is still ahead) or as
+ * active. The admin picks; we never guess, so a paying salon is not silently turned into a trial.
+ */
+function actionsFor(status: ShopStatus, trialRunning: boolean): Action[] {
   const actions: Action[] = [];
-  if (status === "PAUSED" || status === "SUSPENDED") {
+  if ((status === "PAUSED" || status === "SUSPENDED") && trialRunning) {
     actions.push({ label: t.salonDetail.resume, next: "TRIAL" });
   }
   if (status !== "ACTIVE") actions.push({ label: t.salonDetail.activate, next: "ACTIVE" });
@@ -29,7 +33,9 @@ function actionsFor(status: ShopStatus): Action[] {
   return actions;
 }
 
-export function StatusActions({ shopId, status }: { shopId: string; status: ShopStatus }) {
+type Props = { shopId: string; status: ShopStatus; trialRunning: boolean };
+
+export function StatusActions({ shopId, status, trialRunning }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +57,7 @@ export function StatusActions({ shopId, status }: { shopId: string; status: Shop
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap gap-3">
-        {actionsFor(status).map((action) => (
+        {actionsFor(status, trialRunning).map((action) => (
           <button
             key={action.next}
             type="button"

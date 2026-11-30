@@ -74,7 +74,7 @@ export const adminMessages = {
   salonDetail: {
     created: "Created",
     pause: "Pause salon",
-    resume: "Resume salon",
+    resume: "Resume on trial",
     activate: "Mark as active",
     suspend: "Suspend salon",
     suspendConfirm: "Suspend this salon? Its site, booking and admin stop working.",

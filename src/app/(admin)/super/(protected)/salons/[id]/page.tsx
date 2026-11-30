@@ -1,3 +1,4 @@
+import { localDate } from "@/lib/time/zoned";
 import { requireSuperSession } from "@/lib/auth/super-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,6 +23,8 @@ export default async function SalonPage({ params }: { params: Promise<{ id: stri
   const plans = (await listPlans(prisma))
     .filter((plan) => plan.active || plan.id === shop.plan?.id)
     .map(({ id: planId, name }) => ({ id: planId, name }));
+  const today = localDate(new Date(), shop.timezone);
+  const trialRunning = shop.trialEndsOn !== null && shop.trialEndsOn >= today;
   const platformHost = `${shop.slug}.${serverEnv().PLATFORM_ROOT_DOMAIN}`;
 
   return (
@@ -47,7 +50,7 @@ export default async function SalonPage({ params }: { params: Promise<{ id: stri
           <Card>
             <h2 className="m-0 mb-1 text-lg font-semibold">{t.salonDetail.statusTitle}</h2>
             <p className="mb-3 text-sm text-ink-muted">{t.salonDetail.statusIntro}</p>
-            <StatusActions shopId={shop.id} status={shop.status} />
+            <StatusActions shopId={shop.id} status={shop.status} trialRunning={trialRunning} />
           </Card>
           <Card>
             <h2 className="m-0 mb-3 text-lg font-semibold">{t.salonDetail.planTitle}</h2>

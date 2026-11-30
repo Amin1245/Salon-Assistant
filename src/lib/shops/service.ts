@@ -1,4 +1,9 @@
-import { Prisma, type PrismaClient, type ShopStatus } from "@prisma/client";
+import {
+  Prisma,
+  type PrismaClient,
+  type ShopStatus,
+  type SubscriptionStatus,
+} from "@prisma/client";
 import { marketDefaults } from "@config/market";
 import { shopDefaults } from "@config/shops";
 import { ServiceError } from "@/lib/errors";
@@ -26,6 +31,7 @@ export type ShopSummary = {
   trialEndsOn: string | null;
   plan: { id: string; name: string } | null;
   customDomains: string[];
+  timezone: string;
   createdAt: string;
 };
 
@@ -56,6 +62,7 @@ function toSummary(shop: ShopWithRelations): ShopSummary {
       : null,
     plan: plan ? { id: plan.id, name: plan.name } : null,
     customDomains: shop.domains.map((domain) => domain.hostname),
+    timezone: shop.timezone,
     createdAt: shop.createdAt.toISOString(),
   };
 }
@@ -78,6 +85,12 @@ function trialEnd(trialEndsOn: string | undefined, timeZone: string, now: Date):
     .toISOString()
     .slice(0, 10);
   return endOfLocalDay(target, timeZone);
+}
+
+function subscriptionStatusFor(status: ShopStatus): SubscriptionStatus {
+  if (status === "ACTIVE") return "ACTIVE";
+  if (status === "TRIAL") return "TRIAL";
+  return "PAUSED";
 }
 
 async function activePlan(db: Prisma.TransactionClient, planId: string) {
@@ -189,21 +202,26 @@ export async function updateShop(
       data.trialEndsAt = trialEndsAt;
       after.trialEndsAt = trialEndsAt?.toISOString() ?? null;
     }
+    const subscriptionStatus = subscriptionStatusFor(input.status ?? shop.status);
     if (input.planId !== undefined && input.planId !== before.planId) {
       const plan = await activePlan(tx, input.planId);
       await tx.subscription.create({
         data: {
           shopId,
           planId: plan.id,
-          status: (input.status ?? shop.status) === "ACTIVE" ? "ACTIVE" : "TRIAL",
+          status: subscriptionStatus,
           trialEndsAt: trialEndsAt === undefined ? shop.trialEndsAt : trialEndsAt,
         },
       });
       after.planId = plan.id;
-    } else if (trialEndsAt !== undefined && shop.subscriptions[0]) {
+    } else if (shop.subscriptions[0] && (trialEndsAt !== undefined || input.status !== undefined)) {
+      // Keep the current subscription in step with the salon's status and trial date.
       await tx.subscription.update({
         where: { id: shop.subscriptions[0].id },
-        data: { trialEndsAt },
+        data: {
+          status: subscriptionStatus,
+          ...(trialEndsAt === undefined ? {} : { trialEndsAt }),
+        },
       });
     }
 
