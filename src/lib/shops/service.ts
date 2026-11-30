@@ -153,6 +153,8 @@ export async function updateShop(
   now: Date = new Date(),
 ): Promise<ShopSummary> {
   await db.$transaction(async (tx) => {
+    // Lock the row so two concurrent updates cannot both merge from the same old feature set.
+    await tx.$queryRaw`SELECT id FROM "Shop" WHERE id = ${shopId} FOR UPDATE`;
     const shop = await tx.shop.findUnique({
       where: { id: shopId },
       include: { subscriptions: { orderBy: { createdAt: "desc" }, take: 1 } },
