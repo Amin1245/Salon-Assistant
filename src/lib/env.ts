@@ -15,6 +15,7 @@ const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
   PLATFORM_ROOT_DOMAIN: hostname,
   SUPER_ADMIN_SESSION_SECRET: z.string().min(32, "must be at least 32 characters"),
+  AUDIT_HASH_SECRET: z.string().min(32, "must be at least 32 characters"),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

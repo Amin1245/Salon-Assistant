@@ -47,10 +47,22 @@ describe("login rate limit", () => {
 });
 
 describe("hashForAudit", () => {
+  const key = "k".repeat(32);
+
   it("is stable, case-insensitive and does not contain the input", () => {
-    const hash = hashForAudit("Owner@Example.com");
-    expect(hash).toBe(hashForAudit("owner@example.com"));
+    const hash = hashForAudit("Owner@Example.com", key);
+    expect(hash).toBe(hashForAudit("owner@example.com", key));
     expect(hash).not.toContain("owner");
     expect(hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("depends on the secret, so a plain email dictionary cannot reverse it", () => {
+    expect(hashForAudit("owner@example.com", key)).not.toBe(
+      hashForAudit("owner@example.com", "j".repeat(32)),
+    );
+  });
+
+  it("refuses a short secret", () => {
+    expect(() => hashForAudit("owner@example.com", "short")).toThrow();
   });
 });

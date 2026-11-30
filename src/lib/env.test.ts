@@ -5,6 +5,7 @@ const valid = {
   DATABASE_URL: "postgresql://user:pass@localhost:5432/db",
   PLATFORM_ROOT_DOMAIN: "Example.com",
   SUPER_ADMIN_SESSION_SECRET: "a".repeat(32),
+  AUDIT_HASH_SECRET: "b".repeat(32),
 };
 
 describe("parseServerEnv", () => {

@@ -19,7 +19,8 @@ export async function POST(request: Request) {
   }
 
   const { email, password } = parsed.data;
-  const target = hashForAudit(email);
+  const env = serverEnv();
+  const target = hashForAudit(email, env.AUDIT_HASH_SECRET);
   const now = new Date();
 
   try {
@@ -49,8 +50,8 @@ export async function POST(request: Request) {
     });
 
     const token = await signSuperSession(
-      { userId: user.id, email: user.email },
-      serverEnv().SUPER_ADMIN_SESSION_SECRET,
+      { userId: user.id, email: user.email, version: user.sessionVersion },
+      env.SUPER_ADMIN_SESSION_SECRET,
       now,
     );
     const response = NextResponse.json({ ok: true });
