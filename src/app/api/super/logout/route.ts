@@ -7,8 +7,17 @@ import { SUPER_SESSION_COOKIE } from "@/lib/auth/super-session";
 export async function POST() {
   const session = await getSuperSession();
   if (session) {
-    await prisma.auditLog
-      .create({ data: { actor: `super:${session.userId}`, action: auditActions.superLogout } })
+    // Bumping the version revokes this token and any copy of it, not just the browser cookie.
+    await prisma
+      .$transaction([
+        prisma.superAdminUser.update({
+          where: { id: session.userId },
+          data: { sessionVersion: { increment: 1 } },
+        }),
+        prisma.auditLog.create({
+          data: { actor: `super:${session.userId}`, action: auditActions.superLogout },
+        }),
+      ])
       .catch(() => undefined);
   }
   const response = NextResponse.json({ ok: true });

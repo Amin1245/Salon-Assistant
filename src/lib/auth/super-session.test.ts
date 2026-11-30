@@ -8,7 +8,7 @@ import {
 } from "./super-session";
 
 const SECRET = "s".repeat(40);
-const session = { userId: "user_1", email: "owner@example.com" };
+const session = { userId: "user_1", email: "owner@example.com", version: 3 };
 
 describe("super session tokens", () => {
   it("round-trips a valid session", async () => {
@@ -47,6 +47,18 @@ describe("super session tokens", () => {
       .setExpirationTime("1h")
       .sign(new TextEncoder().encode(SECRET));
     await expect(verifySuperSession(salonToken, SECRET)).resolves.toBeNull();
+  });
+
+  it("rejects a token without a session version", async () => {
+    const noVersion = await new SignJWT({ email: "owner@example.com" })
+      .setProtectedHeader({ alg: "HS256" })
+      .setSubject("user_1")
+      .setAudience("super-admin")
+      .setIssuer("salon-assistant")
+      .setIssuedAt()
+      .setExpirationTime("1h")
+      .sign(new TextEncoder().encode(SECRET));
+    await expect(verifySuperSession(noVersion, SECRET)).resolves.toBeNull();
   });
 
   it("returns null for missing or garbage tokens", async () => {

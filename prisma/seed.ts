@@ -10,7 +10,7 @@ async function main() {
     await prisma.superAdminUser.upsert({
       where: { email },
       create: { email, passwordHash },
-      update: { passwordHash },
+      update: { passwordHash, sessionVersion: { increment: 1 } },
     });
     console.log("Super admin seeded.");
   } finally {

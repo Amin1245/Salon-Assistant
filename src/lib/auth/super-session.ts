@@ -5,7 +5,7 @@ export const SUPER_SESSION_TTL_SECONDS = 60 * 60 * 8;
 const AUDIENCE = "super-admin";
 const ISSUER = "salon-assistant";
 
-export type SuperSession = { userId: string; email: string };
+export type SuperSession = { userId: string; email: string; version: number };
 
 function key(secret: string): Uint8Array {
   if (secret.length < 32) throw new Error("Session secret must be at least 32 characters");
@@ -18,7 +18,7 @@ export async function signSuperSession(
   now: Date = new Date(),
 ): Promise<string> {
   const iat = Math.floor(now.getTime() / 1000);
-  return new SignJWT({ email: session.email })
+  return new SignJWT({ email: session.email, ver: session.version })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(session.userId)
     .setAudience(AUDIENCE)
@@ -42,8 +42,10 @@ export async function verifySuperSession(
       issuer: ISSUER,
       currentDate: now,
     });
-    if (typeof payload.sub !== "string" || typeof payload.email !== "string") return null;
-    return { userId: payload.sub, email: payload.email };
+    const { sub, email, ver } = payload;
+    if (typeof sub !== "string" || typeof email !== "string") return null;
+    if (typeof ver !== "number" || !Number.isInteger(ver)) return null;
+    return { userId: sub, email, version: ver };
   } catch {
     return null;
   }

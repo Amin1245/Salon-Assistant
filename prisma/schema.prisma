@@ -7,7 +7,8 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum ShopStatus {
@@ -30,7 +31,7 @@ model Shop {
   slug        String     @unique
   name        String
   status      ShopStatus @default(TRIAL)
-  /// Feature flags, validated at runtime (see src/lib/tenancy/features.ts).
+  /// Feature flags per shop; validated at runtime once feature enforcement lands.
   features    Json       @default("{}")
   trialEndsAt DateTime?  @db.Timestamptz(3)
   /// Defaults are applied from config/market.ts when a shop is created.
@@ -91,9 +92,11 @@ model SuperAdminUser {
   id           String   @id @default(cuid())
   /// Stored lowercase.
   email        String   @unique
-  passwordHash String
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+  passwordHash   String
+  /// Bumped on logout and password change; sessions carrying an older value are rejected.
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
 }
 
 model AuditLog {
@@ -101,7 +104,7 @@ model AuditLog {
   /// "super:<userId>", "system", or "anonymous". Never a password or token.
   actor     String
   action    String
-  /// What the action was about. Personal data is stored hashed (see src/lib/audit.ts).
+  /// What the action was about. Emails are stored as a keyed HMAC (pseudonymous personal data, see src/lib/audit.ts).
   target    String?
   metadata  Json     @default("{}")
   shopId    String?
