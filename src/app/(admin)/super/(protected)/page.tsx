@@ -1,11 +1,10 @@
 import { requireSuperSession } from "@/lib/auth/super-server";
-import { requestMessages } from "@/lib/i18n/server";
+import { adminMessages as t } from "@/lib/i18n/admin-messages";
 import { LogoutButton } from "./LogoutButton";
 
 /** Placeholder dashboard. The real layout follows the approved design preview. */
 export default async function SuperDashboardPage() {
   const session = await requireSuperSession();
-  const { t } = await requestMessages();
   return (
     <main>
       <h1>{t.superDashboard.title}</h1>

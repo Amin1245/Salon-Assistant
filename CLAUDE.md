@@ -16,6 +16,7 @@ negotiable; defaults change only with the owner's written OK.
 | `<PKG_MANAGER>` | `npm` (one lockfile: `package-lock.json`) |
 | `<APPROVAL_LABEL>` | `tests-change-approved` |
 | Market defaults | `da-DK`, `DKK`, `DK`, time zone `Europe/Copenhagen`, read from `config/`, never hard-coded |
+| Languages | Admin panels (super admin and salon admin): **English only**. Public salon sites: **Danish and English**, Danish default (owner decision 2026-11-30) |
 
 ## Must-know rules (summary; full rulebook in `docs/workflow-rules.md`)
 
@@ -26,7 +27,7 @@ negotiable; defaults change only with the owner's written OK.
 5. NEVER delete, skip, rename, rewrite or weaken an existing test. New tests go in new files.
 6. NEVER edit `.github/`, `.claude/`, `CODEOWNERS`, `CLAUDE.md` or test config without the owner.
 7. Everything outside chat (code, commits, PRs, tickets, docs) is in English.
-8. No hard-coded shop data, text, locale, currency or colours. Money is integer minor units (øre) + ISO 4217 code.
+8. No hard-coded shop data, text, locale, currency or colours. Admin text goes in `src/lib/i18n/admin-messages.ts` (English only); site text in `src/lib/i18n/messages.ts` (da + en). Money is integer minor units (øre) + ISO 4217 code.
 9. Every platform query is scoped by `shopId`; every admin route checks the session.
 10. Personal data stays in the EU. No secrets or real personal data in code, tests, logs, tickets or chat.
 11. NEVER touch production systems or data, deploy, spend money or send anything outward-facing without the owner.

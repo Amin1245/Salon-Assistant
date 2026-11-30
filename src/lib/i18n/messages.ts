@@ -1,45 +1,22 @@
 import { supportedLanguages, type Language } from "@config/market";
 
+/** Text for the public salon sites, which are bilingual. Admin text lives in admin-messages.ts. */
 const da = {
-  superLogin: {
-    title: "Log ind som superadministrator",
-    email: "E-mail",
-    password: "Adgangskode",
-    submit: "Log ind",
-    invalid: "Forkert e-mail eller adgangskode.",
-    invalidInput: "Skriv en gyldig e-mail og en adgangskode.",
-    locked: "For mange forsøg. Prøv igen om lidt.",
-    failed: "Noget gik galt. Prøv igen.",
-  },
-  superDashboard: {
-    title: "Superadministrator",
-    signedInAs: "Logget ind som",
-    logout: "Log ud",
+  common: {
+    languageName: "Dansk",
   },
 } as const;
 
 type Shape<T> = { [K in keyof T]: T[K] extends string ? string : Shape<T[K]> };
-export type Messages = Shape<typeof da>;
+export type SiteMessages = Shape<typeof da>;
 
-const en: Messages = {
-  superLogin: {
-    title: "Sign in as super admin",
-    email: "Email",
-    password: "Password",
-    submit: "Sign in",
-    invalid: "Wrong email or password.",
-    invalidInput: "Enter a valid email and a password.",
-    locked: "Too many attempts. Try again in a moment.",
-    failed: "Something went wrong. Please try again.",
-  },
-  superDashboard: {
-    title: "Super admin",
-    signedInAs: "Signed in as",
-    logout: "Sign out",
+const en: SiteMessages = {
+  common: {
+    languageName: "English",
   },
 };
 
-const catalog: Record<Language, Messages> = { da, en };
+const catalog: Record<Language, SiteMessages> = { da, en };
 
 /** Picks the first supported language from an Accept-Language header, else the default (first) one. */
 export function pickLanguage(acceptLanguage: string | null | undefined): Language {
@@ -53,6 +30,6 @@ export function pickLanguage(acceptLanguage: string | null | undefined): Languag
   return supportedLanguages[0];
 }
 
-export function getMessages(language: Language): Messages {
+export function getSiteMessages(language: Language): SiteMessages {
   return catalog[language];
 }

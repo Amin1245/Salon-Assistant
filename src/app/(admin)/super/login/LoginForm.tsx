@@ -2,9 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import type { Messages } from "@/lib/i18n/messages";
+import type { AdminMessages } from "@/lib/i18n/admin-messages";
 
-type Props = { t: Messages["superLogin"] };
+type Props = { t: AdminMessages["superLogin"] };
 
 export function LoginForm({ t }: Props) {
   const router = useRouter();

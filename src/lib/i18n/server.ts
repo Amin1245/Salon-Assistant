@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { getMessages, pickLanguage, type Messages } from "./messages";
+import { getSiteMessages, pickLanguage, type SiteMessages } from "./messages";
 import type { Language } from "@config/market";
 
 export async function requestLanguage(): Promise<Language> {
@@ -7,7 +7,7 @@ export async function requestLanguage(): Promise<Language> {
   return pickLanguage(h.get("accept-language"));
 }
 
-export async function requestMessages(): Promise<{ language: Language; t: Messages }> {
+export async function requestSiteMessages(): Promise<{ language: Language; t: SiteMessages }> {
   const language = await requestLanguage();
-  return { language, t: getMessages(language) };
+  return { language, t: getSiteMessages(language) };
 }
