@@ -7,13 +7,13 @@ const da = {
     password: "Adgangskode",
     submit: "Log ind",
     invalid: "Forkert e-mail eller adgangskode.",
+    invalidInput: "Skriv en gyldig e-mail og en adgangskode.",
     locked: "For mange forsøg. Prøv igen om lidt.",
     failed: "Noget gik galt. Prøv igen.",
   },
   superDashboard: {
     title: "Superadministrator",
     signedInAs: "Logget ind som",
-    salons: "Saloner",
     logout: "Log ud",
   },
 } as const;
@@ -28,13 +28,13 @@ const en: Messages = {
     password: "Password",
     submit: "Sign in",
     invalid: "Wrong email or password.",
+    invalidInput: "Enter a valid email and a password.",
     locked: "Too many attempts. Try again in a moment.",
     failed: "Something went wrong. Please try again.",
   },
   superDashboard: {
     title: "Super admin",
     signedInAs: "Signed in as",
-    salons: "Salons",
     logout: "Sign out",
   },
 };

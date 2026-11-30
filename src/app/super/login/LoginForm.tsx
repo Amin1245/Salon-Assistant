@@ -27,7 +27,12 @@ export function LoginForm({ t }: Props) {
         router.refresh();
         return;
       }
-      setError(response.status === 429 ? t.locked : response.status === 401 ? t.invalid : t.failed);
+      const byStatus: Record<number, string> = {
+        400: t.invalidInput,
+        401: t.invalid,
+        429: t.locked,
+      };
+      setError(byStatus[response.status] ?? t.failed);
     } catch {
       setError(t.failed);
     } finally {
