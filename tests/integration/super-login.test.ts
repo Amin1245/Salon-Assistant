@@ -4,17 +4,14 @@ import { hashPassword } from "@/lib/auth/password";
 import { SUPER_SESSION_COOKIE, verifySuperSession } from "@/lib/auth/super-session";
 import { auditActions, hashForAudit } from "@/lib/audit";
 
-// Needs a disposable Postgres (CI provides one) with migrations applied.
-const SECRET = "integration-secret-".padEnd(40, "x");
-process.env.PLATFORM_ROOT_DOMAIN = "example.com";
-process.env.SUPER_ADMIN_SESSION_SECRET = SECRET;
-
 const prisma = new PrismaClient();
 const EMAIL = "owner@example.com";
 const PASSWORD = "integration-password";
+const SESSION_SECRET = process.env.SUPER_ADMIN_SESSION_SECRET ?? "";
+const AUDIT_SECRET = process.env.AUDIT_HASH_SECRET ?? "";
 
 async function login(body: unknown) {
-  const { POST } = await import("./route");
+  const { POST } = await import("@/app/api/super/login/route");
   return POST(
     new Request("http://example.com/api/super/login", {
       method: "POST",
@@ -48,8 +45,9 @@ describe("POST /api/super/login", () => {
     expect(response.status).toBe(200);
     const cookie = response.cookies.get(SUPER_SESSION_COOKIE);
     expect(cookie?.httpOnly).toBe(true);
-    const session = await verifySuperSession(cookie?.value, SECRET);
+    const session = await verifySuperSession(cookie?.value, SESSION_SECRET);
     expect(session?.email).toBe(EMAIL);
+    expect(session?.version).toBe(0);
     expect(await prisma.auditLog.count({ where: { action: auditActions.superLoginSuccess } })).toBe(
       1,
     );
@@ -70,7 +68,7 @@ describe("POST /api/super/login", () => {
     const dump = JSON.stringify(rows);
     expect(dump).not.toContain(EMAIL);
     expect(dump).not.toContain("wrong-password");
-    expect(rows[0]?.target).toBe(hashForAudit(EMAIL));
+    expect(rows[0]?.target).toBe(hashForAudit(EMAIL, AUDIT_SECRET));
   });
 
   it("rejects malformed input with 400", async () => {

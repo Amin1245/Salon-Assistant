@@ -12,11 +12,12 @@
     "format:check": "prettier --check .",
     "typecheck": "prisma generate && tsc --noEmit",
     "test": "vitest",
-    "test:ci": "vitest run",
+    "test:ci": "vitest run && npm run test:integration",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "engines": {
     "node": ">=22"

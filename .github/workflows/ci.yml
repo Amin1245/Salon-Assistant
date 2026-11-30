@@ -32,6 +32,7 @@ jobs:
       # Dummy values only. Real secrets never reach CI.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       PLATFORM_ROOT_DOMAIN: platform.test
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
@@ -41,6 +42,7 @@ jobs:
           echo "ADMIN_SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           echo "VOICE_AGENT_SECRET=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "SUPER_ADMIN_SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "AUDIT_HASH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
