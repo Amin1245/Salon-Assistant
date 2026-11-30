@@ -67,8 +67,13 @@ function toSummary(shop: ShopWithRelations): ShopSummary {
   };
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+/** True for a unique-constraint error, optionally only when it is on the given column. */
+function isUniqueViolation(error: unknown, field?: string): boolean {
+  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002")
+    return false;
+  if (!field) return true;
+  const target = (error.meta as { target?: unknown } | undefined)?.target;
+  return Array.isArray(target) ? target.includes(field) : target === field;
 }
 
 function trialEnd(trialEndsOn: string | undefined, timeZone: string, now: Date): Date {
@@ -153,7 +158,9 @@ export async function createShop(
     });
     return getShop(db, id);
   } catch (error) {
-    if (isUniqueViolation(error)) throw new ServiceError("slug_taken", 409, "Slug already in use");
+    if (isUniqueViolation(error, "slug")) {
+      throw new ServiceError("slug_taken", 409, "Slug already in use");
+    }
     throw error;
   }
 }
@@ -319,7 +326,7 @@ export async function createPlan(db: Db, actor: string, input: CreatePlanInput) 
       return plan;
     });
   } catch (error) {
-    if (isUniqueViolation(error))
+    if (isUniqueViolation(error, "name"))
       throw new ServiceError("plan_name_taken", 409, "Plan name already in use");
     throw error;
   }
