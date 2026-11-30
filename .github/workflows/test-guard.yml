@@ -11,10 +11,12 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
+  statuses: write
 
 concurrency:
   group: test-guard-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  # Never cancel: the label-removal step must always run after a push.
+  cancel-in-progress: false
 
 jobs:
   guard:
