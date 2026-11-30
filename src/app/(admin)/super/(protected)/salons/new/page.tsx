@@ -1,3 +1,4 @@
+import { requireSuperSession } from "@/lib/auth/super-server";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { serverEnv } from "@/lib/env";
@@ -7,6 +8,8 @@ import { Card, PageHeader } from "@/components/admin/ui";
 import { NewSalonForm } from "./NewSalonForm";
 
 export default async function NewSalonPage() {
+  // Client navigation re-renders only the page, not the layout, so each page checks the session too.
+  await requireSuperSession();
   const plans = (await listPlans(prisma)).filter((plan) => plan.active);
   return (
     <>

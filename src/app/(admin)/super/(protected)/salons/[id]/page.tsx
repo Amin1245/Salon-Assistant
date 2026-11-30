@@ -1,3 +1,4 @@
+import { requireSuperSession } from "@/lib/auth/super-server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -11,6 +12,8 @@ import { StatusActions } from "./StatusActions";
 import { PlanTrialForm } from "./PlanTrialForm";
 
 export default async function SalonPage({ params }: { params: Promise<{ id: string }> }) {
+  // Client navigation re-renders only the page, not the layout, so each page checks the session too.
+  await requireSuperSession();
   const { id } = await params;
   const shop = await getShop(prisma, id).catch((error: unknown) => {
     if (error instanceof ServiceError && error.status === 404) notFound();

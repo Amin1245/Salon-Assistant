@@ -1,3 +1,4 @@
+import { requireSuperSession } from "@/lib/auth/super-server";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { serverEnv } from "@/lib/env";
@@ -8,6 +9,8 @@ import { marketDefaults } from "@config/market";
 import { Card, PageHeader, StatusBadge, buttonPrimary } from "@/components/admin/ui";
 
 export default async function SalonsPage() {
+  // Client navigation re-renders only the page, not the layout, so each page checks the session too.
+  await requireSuperSession();
   const shops = await listShops(prisma);
   const root = serverEnv().PLATFORM_ROOT_DOMAIN;
   const counts = salonStats(shops, new Date(), marketDefaults.timezone);

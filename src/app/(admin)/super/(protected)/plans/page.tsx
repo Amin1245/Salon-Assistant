@@ -1,3 +1,4 @@
+import { requireSuperSession } from "@/lib/auth/super-server";
 import { prisma } from "@/lib/prisma";
 import { listPlans } from "@/lib/shops/service";
 import { adminMessages as t } from "@/lib/i18n/admin-messages";
@@ -8,6 +9,8 @@ import { Card, PageHeader } from "@/components/admin/ui";
 import { NewPlanForm } from "./NewPlanForm";
 
 export default async function PlansPage() {
+  // Client navigation re-renders only the page, not the layout, so each page checks the session too.
+  await requireSuperSession();
   const plans = await listPlans(prisma);
   return (
     <>
