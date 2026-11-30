@@ -1,0 +1,73 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { serverEnv } from "@/lib/env";
+import { ServiceError } from "@/lib/errors";
+import { getShop, listPlans } from "@/lib/shops/service";
+import { adminMessages as t } from "@/lib/i18n/admin-messages";
+import { Card, PageHeader, StatusBadge } from "@/components/admin/ui";
+import { FeatureToggles } from "./FeatureToggles";
+import { StatusActions } from "./StatusActions";
+import { PlanTrialForm } from "./PlanTrialForm";
+
+export default async function SalonPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const shop = await getShop(prisma, id).catch((error: unknown) => {
+    if (error instanceof ServiceError && error.status === 404) notFound();
+    throw error;
+  });
+  const plans = (await listPlans(prisma))
+    .filter((plan) => plan.active || plan.id === shop.plan?.id)
+    .map(({ id: planId, name }) => ({ id: planId, name }));
+  const platformHost = `${shop.slug}.${serverEnv().PLATFORM_ROOT_DOMAIN}`;
+
+  return (
+    <>
+      <Link
+        href="/super"
+        className="inline-flex min-h-11 items-center self-start font-medium text-accent"
+      >
+        ← {t.salonForm.back}
+      </Link>
+      <PageHeader
+        title={shop.name}
+        intro={`${platformHost} · ${t.salonDetail.created} ${shop.createdAt.slice(0, 10)}`}
+        actions={<StatusBadge status={shop.status} trialEndsOn={shop.trialEndsOn} />}
+      />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start gap-6">
+        <Card>
+          <h2 className="m-0 mb-1 text-lg font-semibold">{t.features.title}</h2>
+          <p className="mb-3 text-sm text-ink-muted">{t.features.intro}</p>
+          <FeatureToggles shopId={shop.id} initial={shop.features} />
+        </Card>
+        <div className="flex flex-col gap-6">
+          <Card>
+            <h2 className="m-0 mb-1 text-lg font-semibold">{t.salonDetail.statusTitle}</h2>
+            <p className="mb-3 text-sm text-ink-muted">{t.salonDetail.statusIntro}</p>
+            <StatusActions shopId={shop.id} status={shop.status} />
+          </Card>
+          <Card>
+            <h2 className="m-0 mb-3 text-lg font-semibold">{t.salonDetail.planTitle}</h2>
+            <PlanTrialForm
+              shopId={shop.id}
+              plans={plans}
+              planId={shop.plan?.id ?? null}
+              trialEndsOn={shop.trialEndsOn}
+            />
+          </Card>
+          <Card>
+            <h2 className="m-0 mb-3 text-lg font-semibold">{t.salonDetail.domainsTitle}</h2>
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {[platformHost, ...shop.customDomains].map((host) => (
+                <li key={host} className="border-b border-line py-2 font-medium last:border-0">
+                  {host}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-ink-muted">{t.salonDetail.domainsLater}</p>
+          </Card>
+        </div>
+      </div>
+    </>
+  );
+}
