@@ -7,6 +7,7 @@ if (!/(^|_)(test|ci)($|_)/.test(databaseName)) {
   throw new Error(`Refusing to run integration tests against database "${databaseName}"`);
 }
 process.env.DATABASE_URL = url;
+process.env.DIRECT_URL = url;
 process.env.PLATFORM_ROOT_DOMAIN = "example.com";
 process.env.SUPER_ADMIN_SESSION_SECRET = "integration-session-secret-".padEnd(40, "x");
 process.env.AUDIT_HASH_SECRET = "integration-audit-secret-".padEnd(40, "z");
