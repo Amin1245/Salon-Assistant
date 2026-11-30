@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [development]
+  push:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: web (lint, typecheck, test, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Dummy values only. Real secrets never reach CI.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Generate throwaway secrets for this run
+        run: |
+          echo "ADMIN_SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "VOICE_AGENT_SECRET=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+      - name: Bootstrap check
+        id: app
+        run: |
+          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"
+          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::No package.json yet (setup PR only)."; fi
+      - if: steps.app.outputs.present == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.app.outputs.present == 'true'
+        run: npm ci --ignore-scripts
+      - if: steps.app.outputs.present == 'true'
+        run: npx prisma generate && npx prisma validate
+      - if: steps.app.outputs.present == 'true'
+        run: npm run lint
+      - if: steps.app.outputs.present == 'true'
+        run: npm run format:check
+      - if: steps.app.outputs.present == 'true'
+        run: npm run typecheck
+      - if: steps.app.outputs.present == 'true'
+        name: Apply schema to CI database
+        run: npx prisma db push --skip-generate
+      - if: steps.app.outputs.present == 'true'
+        run: npm run test:ci
+      - if: steps.app.outputs.present == 'true'
+        run: npm run build
+
+  voice:
+    name: voice (ruff, pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run checks when the voice app exists
+        run: |
+          if [ ! -d apps/voice ]; then echo "::notice::No apps/voice yet."; exit 0; fi
+          cd apps/voice
+          python3 -m pip install --require-hashes -r requirements-dev.lock
+          python3 -m ruff check .
+          python3 -m ruff format --check .
+          python3 -m pytest -q
