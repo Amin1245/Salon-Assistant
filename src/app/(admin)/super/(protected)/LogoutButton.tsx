@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 
-export function LogoutButton({ label }: { label: string }) {
+export function LogoutButton({ label, className }: { label: string; className?: string }) {
   const router = useRouter();
   async function logout() {
     await fetch("/api/super/logout", { method: "POST" }).catch(() => undefined);
@@ -10,7 +10,7 @@ export function LogoutButton({ label }: { label: string }) {
     router.refresh();
   }
   return (
-    <button type="button" onClick={logout}>
+    <button type="button" onClick={logout} className={className}>
       {label}
     </button>
   );

@@ -17,4 +17,7 @@ export const auditActions = {
   superLoginSuccess: "super.login.success",
   superLoginFailure: "super.login.failure",
   superLogout: "super.logout",
+  shopCreate: "shop.create",
+  shopUpdate: "shop.update",
+  planCreate: "plan.create",
 } as const;
