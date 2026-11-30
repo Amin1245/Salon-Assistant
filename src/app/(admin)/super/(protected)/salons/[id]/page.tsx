@@ -37,7 +37,7 @@ export default async function SalonPage({ params }: { params: Promise<{ id: stri
       </Link>
       <PageHeader
         title={shop.name}
-        intro={`${platformHost} · ${t.salonDetail.created} ${shop.createdAt.slice(0, 10)}`}
+        intro={`${platformHost} · ${t.salonDetail.created} ${localDate(new Date(shop.createdAt), shop.timezone)}`}
         actions={<StatusBadge status={shop.status} trialEndsOn={shop.trialEndsOn} />}
       />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] items-start gap-6">
