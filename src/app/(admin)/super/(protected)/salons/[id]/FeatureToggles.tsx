@@ -15,6 +15,8 @@ export function FeatureToggles({ shopId, initial }: { shopId: string; initial: F
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   async function toggle(key: FeatureKey, value: boolean) {
+    // One save at a time. The switches stay focusable (aria-disabled, not disabled) so keyboard focus is kept.
+    if (pending !== null) return;
     const previous = features;
     setFeatures({ ...features, [key]: value });
     setPending(key);
@@ -46,15 +48,21 @@ export function FeatureToggles({ shopId, initial }: { shopId: string; initial: F
           className="flex min-h-13 cursor-pointer items-center justify-between gap-4 border-b border-line py-2 last:border-0"
         >
           <span className="flex flex-col">
-            <span className="font-medium">{t.features[key].label}</span>
-            <span className="text-sm text-ink-muted">{t.features[key].hint}</span>
+            <span id={`feature-label-${key}`} className="font-medium">
+              {t.features[key].label}
+            </span>
+            <span id={`feature-hint-${key}`} className="text-sm text-ink-muted">
+              {t.features[key].hint}
+            </span>
           </span>
           <input
             type="checkbox"
             name={key}
             className="size-5.5 accent-accent"
             checked={features[key]}
-            disabled={pending !== null}
+            aria-disabled={pending !== null}
+            aria-labelledby={`feature-label-${key}`}
+            aria-describedby={`feature-hint-${key}`}
             onChange={(event) => void toggle(key, event.target.checked)}
           />
         </label>

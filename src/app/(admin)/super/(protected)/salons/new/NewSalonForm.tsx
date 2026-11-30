@@ -56,24 +56,31 @@ export function NewSalonForm({ plans, rootDomain }: Props) {
           }}
         />
       </label>
-      <label className={labelClass}>
-        {t.salonForm.slug}
-        <span className="flex items-center gap-2">
-          <input
-            className={inputClass}
-            name="slug"
-            required
-            pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?"
-            value={slug}
-            onChange={(event) => {
-              setSlugEdited(true);
-              setSlug(event.target.value.toLowerCase());
-            }}
-          />
-          <span className="whitespace-nowrap text-ink-muted">.{rootDomain}</span>
+      <div className="flex flex-col gap-1">
+        <label className={labelClass}>
+          {t.salonForm.slug}
+          <span className="flex items-center gap-2">
+            <input
+              className={inputClass}
+              name="slug"
+              required
+              minLength={2}
+              maxLength={40}
+              aria-describedby="slug-hint"
+              pattern="[a-z0-9]([a-z0-9\-]*[a-z0-9])?"
+              value={slug}
+              onChange={(event) => {
+                setSlugEdited(true);
+                setSlug(event.target.value.toLowerCase());
+              }}
+            />
+            <span className="whitespace-nowrap text-ink-muted">.{rootDomain}</span>
+          </span>
+        </label>
+        <span id="slug-hint" className="text-sm text-ink-muted">
+          {t.salonForm.slugHint}
         </span>
-        <span className="font-normal text-ink-muted">{t.salonForm.slugHint}</span>
-      </label>
+      </div>
       <label className={labelClass}>
         {t.salonForm.plan}
         <select className={inputClass} name="planId" defaultValue="">
@@ -85,11 +92,20 @@ export function NewSalonForm({ plans, rootDomain }: Props) {
           ))}
         </select>
       </label>
-      <label className={labelClass}>
-        {t.salonForm.trialEnds}
-        <input className={inputClass} type="date" name="trialEndsOn" />
-        <span className="font-normal text-ink-muted">{t.salonForm.trialHint}</span>
-      </label>
+      <div className="flex flex-col gap-1">
+        <label className={labelClass}>
+          {t.salonForm.trialEnds}
+          <input
+            className={inputClass}
+            type="date"
+            name="trialEndsOn"
+            aria-describedby="trial-hint"
+          />
+        </label>
+        <span id="trial-hint" className="text-sm text-ink-muted">
+          {t.salonForm.trialHint}
+        </span>
+      </div>
       {error ? (
         <p role="alert" className="rounded-lg bg-danger-bg px-3 py-2 text-danger">
           {error}

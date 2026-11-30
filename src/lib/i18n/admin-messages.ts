@@ -100,7 +100,7 @@ export const adminMessages = {
     create: "Create plan",
     empty: "No plans yet.",
     newPlan: "New plan",
-    priceHint: "In kroner, for example 299 or 299.50. Excluding VAT.",
+    priceHint: "Whole amount with up to two decimals, for example 299 or 299.50. Excluding VAT.",
     exVat: "excl. VAT",
     inactive: "Inactive",
   },

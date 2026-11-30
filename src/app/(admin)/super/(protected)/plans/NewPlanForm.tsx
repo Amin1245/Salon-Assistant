@@ -47,17 +47,22 @@ export function NewPlanForm({ currency }: { currency: string }) {
         {t.plans.name}
         <input className={inputClass} name="name" required minLength={2} maxLength={60} />
       </label>
-      <label className={labelClass}>
-        {t.plans.price} ({currency})
-        <input
-          className={inputClass}
-          name="price"
-          required
-          inputMode="decimal"
-          pattern="\d+([.,]\d{1,2})?"
-        />
-        <span className="font-normal text-ink-muted">{t.plans.priceHint}</span>
-      </label>
+      <div className="flex flex-col gap-1">
+        <label className={labelClass}>
+          {t.plans.price} ({currency})
+          <input
+            className={inputClass}
+            name="price"
+            required
+            inputMode="decimal"
+            pattern="\d{1,6}([.,]\d{1,2})?"
+            aria-describedby="price-hint"
+          />
+        </label>
+        <span id="price-hint" className="text-sm text-ink-muted">
+          {t.plans.priceHint}
+        </span>
+      </div>
       <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
         <legend className="mb-1 text-sm font-medium">{t.plans.included}</legend>
         {featureKeys.map((key) => (

@@ -59,16 +59,21 @@ export function PlanTrialForm({ shopId, plans, planId, trialEndsOn }: Props) {
           ))}
         </select>
       </label>
-      <label className={labelClass}>
-        {t.salonForm.trialEnds}
-        <input
-          className={inputClass}
-          type="date"
-          name="trialEndsOn"
-          defaultValue={trialEndsOn ?? ""}
-        />
-        <span className="font-normal text-ink-muted">{t.salonDetail.paymentsLater}</span>
-      </label>
+      <div className="flex flex-col gap-1">
+        <label className={labelClass}>
+          {t.salonForm.trialEnds}
+          <input
+            className={inputClass}
+            type="date"
+            name="trialEndsOn"
+            defaultValue={trialEndsOn ?? ""}
+            aria-describedby="trial-hint"
+          />
+        </label>
+        <span id="trial-hint" className="text-sm text-ink-muted">
+          {t.salonDetail.paymentsLater}
+        </span>
+      </div>
       <p
         role="status"
         aria-live="polite"
