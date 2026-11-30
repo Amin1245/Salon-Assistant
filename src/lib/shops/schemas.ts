@@ -5,7 +5,14 @@ import { slugSchema } from "./slug";
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, { message: "Use YYYY-MM-DD" })
-  .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)), { message: "Invalid date" });
+  .refine(
+    (value) => {
+      // Date.parse rolls impossible dates over (2026-02-30 becomes 2026-03-02), so round-trip instead.
+      const [y, m, d] = value.split("-").map(Number) as [number, number, number];
+      return new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10) === value;
+    },
+    { message: "Invalid date" },
+  );
 
 export const createShopSchema = z.object({
   name: z.string().trim().min(2).max(80),
