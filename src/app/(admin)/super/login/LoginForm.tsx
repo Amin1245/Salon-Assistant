@@ -41,7 +41,7 @@ export function LoginForm({ t }: Props) {
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
+    <form method="post" onSubmit={onSubmit} noValidate>
       <label>
         {t.email}
         <input name="email" type="email" autoComplete="username" required />
