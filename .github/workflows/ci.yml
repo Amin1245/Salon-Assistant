@@ -32,6 +32,8 @@ jobs:
       # Dummy values only. Real secrets never reach CI.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      PLATFORM_ROOT_DOMAIN: platform.test
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,33 +41,27 @@ jobs:
         run: |
           echo "ADMIN_SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           echo "VOICE_AGENT_SECRET=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-      - name: Bootstrap check
-        id: app
-        run: |
-          if [ -f package.json ]; then echo "present=true" >> "$GITHUB_OUTPUT"
-          else echo "present=false" >> "$GITHUB_OUTPUT"; echo "::notice::No package.json yet (setup PR only)."; fi
-      - if: steps.app.outputs.present == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          echo "SUPER_ADMIN_SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "AUDIT_HASH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
-      - if: steps.app.outputs.present == 'true'
-        run: npm ci --ignore-scripts
-      - if: steps.app.outputs.present == 'true'
-        run: npx prisma generate && npx prisma validate
-      - if: steps.app.outputs.present == 'true'
-        run: npm run lint
-      - if: steps.app.outputs.present == 'true'
-        run: npm run format:check
-      - if: steps.app.outputs.present == 'true'
-        run: npm run typecheck
-      - if: steps.app.outputs.present == 'true'
-        name: Apply schema to CI database
-        run: npx prisma db push --skip-generate
-      - if: steps.app.outputs.present == 'true'
-        run: npm run test:ci
-      - if: steps.app.outputs.present == 'true'
-        run: npm run build
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate && npx prisma validate
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - name: Apply migrations to the CI database
+        run: npx prisma migrate deploy
+      - name: Fail if the schema and migrations disagree
+        run: |
+          PGPASSWORD=ci psql -h localhost -U ci -d ci -c 'CREATE DATABASE ci_shadow'
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --exit-code
+        env:
+          SHADOW_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_shadow
+      - run: npm run test:ci
+      - run: npm run build
 
   voice:
     name: voice (ruff, pytest)

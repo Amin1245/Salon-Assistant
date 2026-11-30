@@ -1,0 +1,116 @@
+// Multi-tenant platform schema. Every shop-owned table carries `shopId` with an index.
+// Money is stored as integer minor units (øre) plus an ISO 4217 currency code.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ShopStatus {
+  TRIAL
+  ACTIVE
+  PAUSED
+  SUSPENDED
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  PAUSED
+}
+
+model Shop {
+  id          String     @id @default(cuid())
+  /// Subdomain label under the platform root domain, lowercase.
+  slug        String     @unique
+  name        String
+  status      ShopStatus @default(TRIAL)
+  /// Feature flags per shop; validated at runtime once feature enforcement lands.
+  features    Json       @default("{}")
+  trialEndsAt DateTime?  @db.Timestamptz(3)
+  /// Defaults are applied from config/market.ts when a shop is created.
+  locale      String
+  currency    String     @db.Char(3)
+  timezone    String
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @db.Timestamptz(3)
+
+  domains       ShopDomain[]
+  subscriptions Subscription[]
+  auditLogs     AuditLog[]
+}
+
+model ShopDomain {
+  id            String    @id @default(cuid())
+  shopId        String
+  shop          Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  /// Lowercase, without port and without a leading "www.".
+  hostname      String    @unique
+  dnsVerifiedAt DateTime? @db.Timestamptz(3)
+  tlsIssuedAt   DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([shopId])
+}
+
+model Plan {
+  id         String   @id @default(cuid())
+  name       String   @unique
+  /// Monthly price in minor units (øre).
+  priceMinor Int
+  currency   String   @db.Char(3)
+  features   Json     @default("{}")
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id          String             @id @default(cuid())
+  shopId      String
+  shop        Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  planId      String
+  plan        Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  status      SubscriptionStatus @default(TRIAL)
+  trialEndsAt DateTime?          @db.Timestamptz(3)
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@index([shopId])
+  @@index([planId])
+}
+
+model SuperAdminUser {
+  id           String   @id @default(cuid())
+  /// Stored lowercase.
+  email        String   @unique
+  passwordHash   String
+  /// Bumped on logout and password change; sessions carrying an older value are rejected.
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  /// "super:<userId>", "system", or "anonymous". Never a password or token.
+  actor     String
+  action    String
+  /// What the action was about. Emails are stored as a keyed HMAC (pseudonymous personal data, see src/lib/audit.ts).
+  target    String?
+  metadata  Json     @default("{}")
+  shopId    String?
+  shop      Shop?    @relation(fields: [shopId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([shopId])
+  @@index([action, target, createdAt])
+}
