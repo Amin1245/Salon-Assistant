@@ -35,6 +35,17 @@ export const updateShopSchema = z
   .refine((value) => Object.keys(value).length > 0, { message: "Nothing to update" });
 export type UpdateShopInput = z.infer<typeof updateShopSchema>;
 
+/** Money is stored in minor units with two decimals, so only such currencies are accepted. */
+function hasTwoDecimals(currency: string): boolean {
+  try {
+    const digits = new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
+      .maximumFractionDigits;
+    return digits === 2;
+  } catch {
+    return false;
+  }
+}
+
 export const createPlanSchema = z.object({
   name: z.string().trim().min(2).max(60),
   priceMinor: z.number().int().min(0).max(100_000_000),
@@ -42,7 +53,8 @@ export const createPlanSchema = z.object({
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z]{3}$/),
+    .regex(/^[A-Z]{3}$/)
+    .refine(hasTwoDecimals, { message: "Use a currency with two decimals" }),
   features: featuresPatchSchema.optional(),
 });
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
