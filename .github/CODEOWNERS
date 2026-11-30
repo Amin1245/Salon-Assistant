@@ -1,0 +1,10 @@
+# Guardrail files: changes need review from the owner.
+# Existing tests are protected by the Test guard workflow instead, so new test files do not block auto-merge.
+/.github/            @Amin1245
+/.claude/            @Amin1245
+/CLAUDE.md           @Amin1245
+/docs/workflow-rules.md @Amin1245
+/vitest.config.*     @Amin1245
+/playwright.config.* @Amin1245
+/pytest.ini          @Amin1245
+/e2e/                @Amin1245

@@ -1,0 +1,58 @@
+name: Test guard
+
+# Runs on pull_request_target so a PR cannot edit this guard to pass itself.
+# It checks out the BASE branch, only reads the PR head with `git diff`, and never executes PR code.
+on:
+  pull_request_target:
+    branches: [development]
+    types: [opened, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: test-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Any new push removes the owner approval label
+        if: github.event.action == 'synchronize'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const labels = context.payload.pull_request.labels.map(l => l.name);
+            if (labels.includes('tests-change-approved')) {
+              await github.rest.issues.removeLabel({ ...context.repo, issue_number: context.payload.pull_request.number, name: 'tests-change-approved' });
+              core.info('Approval label removed: a new commit needs a fresh owner review.');
+            }
+
+      - name: Check out base branch (trusted code only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch PR head as data (never executed)
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/pr/head" && test "$(git rev-parse pr/head)" = "$HEAD_SHA"
+
+      - name: Guard
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          OWNER_LOGIN: Amin1245
+          APPROVAL_LABEL: tests-change-approved
+        with:
+          script: |
+            const { default: guard } = await import(`${process.env.GITHUB_WORKSPACE}/.github/scripts/test-guard.mjs`);
+            await guard({ github, context, core, exec });
