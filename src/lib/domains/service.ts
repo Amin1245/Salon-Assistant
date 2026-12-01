@@ -157,22 +157,26 @@ async function registerAndCheck(
   domain: ShopDomain,
   now: Date,
 ): Promise<ShopDomain> {
+  let current = domain;
   try {
-    let providerAddedAt = domain.providerAddedAt;
-    if (!providerAddedAt) {
-      await provider.add(domain.hostname);
-      providerAddedAt = now;
+    if (!current.providerAddedAt) {
+      await provider.add(current.hostname);
+      // Record it at once, so a failed check below can never leave a domain on the hosting
+      // that the database thinks was never added.
+      current = await db.shopDomain.update({
+        where: { id: current.id },
+        data: { providerAddedAt: now },
+      });
     }
-    const state = await provider.check(domain.hostname);
+    const state = await provider.check(current.hostname);
     const ready = state.verified && !state.misconfigured;
     return await db.shopDomain.update({
-      where: { id: domain.id },
+      where: { id: current.id },
       data: {
-        providerAddedAt,
         verification: state.verification as Prisma.InputJsonValue,
         // Vercel issues the certificate itself once ownership and DNS are right.
-        dnsVerifiedAt: ready ? (domain.dnsVerifiedAt ?? now) : null,
-        tlsIssuedAt: ready ? (domain.tlsIssuedAt ?? now) : null,
+        dnsVerifiedAt: ready ? (current.dnsVerifiedAt ?? now) : null,
+        tlsIssuedAt: ready ? (current.tlsIssuedAt ?? now) : null,
         lastCheckedAt: now,
         lastError: null,
       },
@@ -180,7 +184,7 @@ async function registerAndCheck(
   } catch (error) {
     if (!isProviderFailure(error)) throw error;
     return db.shopDomain.update({
-      where: { id: domain.id },
+      where: { id: current.id },
       data: { lastCheckedAt: now, lastError: errorCode(error) },
     });
   }
@@ -212,8 +216,12 @@ export async function removeShopDomain(
   domainId: string,
 ): Promise<void> {
   const domain = await findOwned(db, shopId, domainId);
-  if (domain.providerAddedAt) {
-    if (!provider) throw new ServiceError("hosting_not_connected", 503, "Hosting keys are not set");
+  // With hosting keys set, always ask the hosting to remove it (404 is fine): an add that failed
+  // halfway may have registered the domain there without the database knowing.
+  if (!provider && domain.providerAddedAt) {
+    throw new ServiceError("hosting_not_connected", 503, "Hosting keys are not set");
+  }
+  if (provider) {
     try {
       await provider.remove(domain.hostname);
     } catch (error) {
