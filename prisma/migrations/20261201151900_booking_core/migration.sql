@@ -1,6 +1,6 @@
 -- Additive only: new tables, no change to existing ones.
 -- Rollback: DROP TABLE "Booking", "OpeningHour", "StaffService", "Staff", "Service"; DROP TYPE "BookingStatus";
--- (btree_gist is left installed; it is harmless.)
+-- (btree_gist in schema "extensions" is left installed; it is harmless.)
 -- CreateEnum
 CREATE TYPE "BookingStatus" AS ENUM ('CONFIRMED', 'CANCELLED');
 
@@ -115,13 +115,16 @@ ALTER TABLE "OpeningHour" ADD CONSTRAINT "OpeningHour_shopId_fkey" FOREIGN KEY (
 ALTER TABLE "Booking" ADD CONSTRAINT "Booking_shopId_fkey" FOREIGN KEY ("shopId") REFERENCES "Shop"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Booking" ADD CONSTRAINT "Booking_serviceId_fkey" FOREIGN KEY ("serviceId") REFERENCES "Service"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_serviceId_fkey" FOREIGN KEY ("serviceId") REFERENCES "Service"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Booking" ADD CONSTRAINT "Booking_staffId_fkey" FOREIGN KEY ("staffId") REFERENCES "Staff"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Booking" ADD CONSTRAINT "Booking_staffId_fkey" FOREIGN KEY ("staffId") REFERENCES "Staff"("id") ON DELETE NO ACTION ON UPDATE CASCADE;
 
 -- Rules the database enforces itself (Prisma cannot express these).
-CREATE EXTENSION IF NOT EXISTS btree_gist;
+-- Supabase keeps extensions in their own schema; the operator class is named with it below so
+-- the constraint does not depend on search_path.
+CREATE SCHEMA IF NOT EXISTS extensions;
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions;
 
 ALTER TABLE "Service"
   ADD CONSTRAINT "Service_duration_check" CHECK ("durationMin" BETWEEN 5 AND 480),
@@ -136,6 +139,6 @@ ALTER TABLE "Booking"
   ADD CONSTRAINT "Booking_language_check" CHECK ("language" IN ('da', 'en')),
   -- No two confirmed bookings for the same staff member may overlap, even under parallel requests.
   ADD CONSTRAINT "Booking_no_overlap" EXCLUDE USING gist (
-    "staffId" WITH =,
+    "staffId" extensions.gist_text_ops WITH =,
     tstzrange("startsAt", "endsAt", '[)') WITH &&
   ) WHERE ("status" = 'CONFIRMED');
