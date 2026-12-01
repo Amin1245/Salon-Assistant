@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import type { z } from "zod";
 import { ServiceError } from "@/lib/errors";
 import { getSuperSession } from "@/lib/auth/super-server";
 import type { SuperSession } from "@/lib/auth/super-session";
@@ -26,15 +25,7 @@ export function superRoute<C = unknown>(handler: Handler<C>) {
   };
 }
 
-/** Parses a JSON body with a zod schema; throws a 400 ServiceError listing the bad fields. */
-export async function parseBody<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
-  const body: unknown = await request.json().catch(() => undefined);
-  const result = schema.safeParse(body);
-  if (!result.success) {
-    const fields = [...new Set(result.error.issues.map((issue) => issue.path.join(".") || "body"))];
-    throw new ServiceError("invalid_request", 400, `Invalid fields: ${fields.join(", ")}`);
-  }
-  return result.data;
-}
-
 export const actorOf = (session: SuperSession) => `super:${session.userId}`;
+
+/** Kept here too so existing imports keep working. */
+export { parseBody } from "./parse-body";
