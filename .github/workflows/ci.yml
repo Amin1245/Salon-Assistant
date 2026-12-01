@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [development]
+  push:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: web (lint, typecheck, test, build)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Dummy values only. Real secrets never reach CI.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      TEST_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      PLATFORM_ROOT_DOMAIN: platform.test
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Generate throwaway secrets for this run
+        run: |
+          echo "ADMIN_SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "VOICE_AGENT_SECRET=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          echo "SUPER_ADMIN_SESSION_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "AUDIT_HASH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx prisma generate && npx prisma validate
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - name: Apply migrations to the CI database
+        run: npx prisma migrate deploy
+      - name: Fail if the schema and migrations disagree
+        run: |
+          PGPASSWORD=ci psql -h localhost -U ci -d ci -c 'CREATE DATABASE ci_shadow'
+          npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --exit-code
+        env:
+          SHADOW_DATABASE_URL: postgresql://ci:ci@localhost:5432/ci_shadow
+      - run: npm run test:ci
+      - run: npm run build
+
+  voice:
+    name: voice (ruff, pytest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run checks when the voice app exists
+        run: |
+          if [ ! -d apps/voice ]; then echo "::notice::No apps/voice yet."; exit 0; fi
+          cd apps/voice
+          python3 -m pip install --require-hashes -r requirements-dev.lock
+          python3 -m ruff check .
+          python3 -m ruff format --check .
+          python3 -m pytest -q
