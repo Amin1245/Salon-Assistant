@@ -44,6 +44,10 @@ model Shop {
   domains       ShopDomain[]
   subscriptions Subscription[]
   auditLogs     AuditLog[]
+  services      Service[]
+  staff         Staff[]
+  openingHours  OpeningHour[]
+  bookings      Booking[]
 }
 
 model ShopDomain {
@@ -120,4 +124,99 @@ model AuditLog {
 
   @@index([shopId])
   @@index([action, target, createdAt])
+}
+
+/// A bookable service. Names are per site language (da, en); price in minor units.
+model Service {
+  id          String   @id @default(cuid())
+  shopId      String
+  shop        Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  nameDa      String
+  nameEn      String
+  durationMin Int
+  priceMinor  Int
+  currency    String   @db.Char(3)
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  staff    StaffService[]
+  bookings Booking[]
+
+  @@index([shopId, active])
+}
+
+/// A person who takes bookings. Personal data is limited to a display name.
+model Staff {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name      String
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  services StaffService[]
+  bookings Booking[]
+
+  @@index([shopId, active])
+}
+
+/// Which staff member offers which service. Both belong to the same shop (checked in code).
+model StaffService {
+  staffId   String
+  staff     Staff   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@id([staffId, serviceId])
+  @@index([serviceId])
+}
+
+/// Weekly opening hours in the shop's local time. weekday: 1 = Monday ... 7 = Sunday (ISO).
+/// Minutes after local midnight; several rows per day allow a lunch break.
+model OpeningHour {
+  id        String @id @default(cuid())
+  shopId    String
+  shop      Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  weekday   Int
+  opensMin  Int
+  closesMin Int
+
+  @@index([shopId, weekday])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+/// A booking. Customer name and phone are personal data: kept only for the retention period.
+model Booking {
+  id              String        @id @default(cuid())
+  shopId          String
+  shop            Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  serviceId       String
+  service         Service       @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  staffId         String
+  staff           Staff         @relation(fields: [staffId], references: [id], onDelete: Restrict)
+  startsAt        DateTime      @db.Timestamptz(3)
+  endsAt          DateTime      @db.Timestamptz(3)
+  status          BookingStatus @default(CONFIRMED)
+  customerName    String
+  customerPhone   String
+  customerEmail   String?
+  /// Language the customer booked in (da or en), for messages later.
+  language        String        @db.VarChar(2)
+  priceMinor      Int
+  currency        String        @db.Char(3)
+  /// SHA-256 of the customer's cancel token; the token itself is only sent to the customer.
+  cancelTokenHash String        @unique
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([shopId, startsAt])
+  @@index([staffId, startsAt])
 }
