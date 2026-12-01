@@ -11,6 +11,9 @@ import { Card, PageHeader, StatusBadge } from "@/components/admin/ui";
 import { FeatureToggles } from "./FeatureToggles";
 import { StatusActions } from "./StatusActions";
 import { PlanTrialForm } from "./PlanTrialForm";
+import { DomainsPanel } from "./DomainsPanel";
+import { listShopDomains } from "@/lib/domains/service";
+import { getDomainProvider } from "@/lib/domains/runtime";
 
 export default async function SalonPage({ params }: { params: Promise<{ id: string }> }) {
   // Client navigation re-renders only the page, not the layout, so each page checks the session too.
@@ -25,6 +28,8 @@ export default async function SalonPage({ params }: { params: Promise<{ id: stri
     .map(({ id: planId, name }) => ({ id: planId, name }));
   const today = localDate(new Date(), shop.timezone);
   const trialRunning = shop.trialEndsOn !== null && shop.trialEndsOn >= today;
+  const domainProvider = getDomainProvider();
+  const domains = await listShopDomains(prisma, domainProvider, shop.id);
   const platformHost = `${shop.slug}.${serverEnv().PLATFORM_ROOT_DOMAIN}`;
 
   return (
@@ -62,15 +67,13 @@ export default async function SalonPage({ params }: { params: Promise<{ id: stri
             />
           </Card>
           <Card>
-            <h2 className="m-0 mb-3 text-lg font-semibold">{t.salonDetail.domainsTitle}</h2>
-            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-              {[platformHost, ...shop.customDomains].map((host) => (
-                <li key={host} className="border-b border-line py-2 font-medium last:border-0">
-                  {host}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-sm text-ink-muted">{t.salonDetail.domainsLater}</p>
+            <h2 className="m-0 mb-3 text-lg font-semibold">{t.domains.title}</h2>
+            <DomainsPanel
+              shopId={shop.id}
+              platformHost={platformHost}
+              hostingConnected={domainProvider !== null}
+              initial={domains}
+            />
           </Card>
         </div>
       </div>
