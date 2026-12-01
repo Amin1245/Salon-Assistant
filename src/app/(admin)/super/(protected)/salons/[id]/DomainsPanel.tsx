@@ -89,7 +89,7 @@ export function DomainsPanel({ shopId, platformHost, hostingConnected, initial }
             </span>
           </div>
           {domain.lastError ? (
-            <p role="alert" className="text-sm text-danger">
+            <p className="text-sm text-danger">
               {t.errors[domain.lastError as keyof typeof t.errors] ?? t.errors.provider_error}
             </p>
           ) : null}

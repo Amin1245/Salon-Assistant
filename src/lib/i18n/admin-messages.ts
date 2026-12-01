@@ -90,7 +90,6 @@ export const adminMessages = {
   },
   domains: {
     title: "Domains",
-    platformAddress: "Platform address",
     always: "Always on",
     addLabel: "Add the salon's own domain",
     addPlaceholder: "mysalon.dk",
@@ -112,7 +111,7 @@ export const adminMessages = {
       not_connected: "Not connected to hosting",
       needs_verification: "Waiting for ownership record",
       waiting_for_dns: "Waiting for DNS",
-      active: "DNS ok · HTTPS ok",
+      active: "Connected · HTTPS by Vercel",
     },
   },
   plans: {
