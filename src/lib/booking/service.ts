@@ -249,7 +249,12 @@ export async function cancelBookingByToken(
   if (booking.startsAt.getTime() - now.getTime() < bookingDefaults.cancelCutoffMin * 60_000) {
     throw new ServiceError("cancel_too_late", 409, "Too late to cancel online");
   }
-  await db.booking.update({ where: { id: booking.id }, data: { status: "CANCELLED" } });
+  // Scoped and guarded, so two cancels at once (or a cancel racing an admin change) count once.
+  const { count } = await db.booking.updateMany({
+    where: { id: booking.id, shopId, status: "CONFIRMED" },
+    data: { status: "CANCELLED" },
+  });
+  if (count === 0) throw new ServiceError("booking_not_found", 404, "Booking not found");
   return { id: booking.id, startsAt: booking.startsAt.toISOString() };
 }
 
