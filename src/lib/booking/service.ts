@@ -53,7 +53,14 @@ async function bookableService(
 ) {
   const service = await db.service.findFirst({
     where: { id: serviceId, shopId, active: true },
-    include: { staff: { where: { staff: { active: true, shopId } }, select: { staffId: true } } },
+    include: {
+      staff: {
+        where: { staff: { active: true, shopId } },
+        // "Anyone free" picks staff in this order, so the choice is the same everywhere.
+        orderBy: [{ staff: { sortOrder: "asc" } }, { staff: { createdAt: "asc" } }],
+        select: { staffId: true },
+      },
+    },
   });
   if (!service || service.staff.length === 0) {
     throw new ServiceError("service_not_found", 404, "Service not found");
