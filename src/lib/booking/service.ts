@@ -121,9 +121,15 @@ export async function getAvailability(
 export const hashCancelToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
 function isOverlapViolation(error: unknown): boolean {
-  // Postgres exclusion_violation (23P01) on Booking_no_overlap, however Prisma wraps it.
-  const text = error instanceof Error ? error.message : "";
-  return text.includes("Booking_no_overlap") || text.includes("23P01");
+  // Postgres exclusion_violation (23P01) on our constraint. Prisma reports it as a known or
+  // unknown request error depending on version; both carry the constraint name in the message.
+  if (
+    !(error instanceof Prisma.PrismaClientKnownRequestError) &&
+    !(error instanceof Prisma.PrismaClientUnknownRequestError)
+  ) {
+    return false;
+  }
+  return error.message.includes("Booking_no_overlap");
 }
 
 export type CreatedBooking = {
