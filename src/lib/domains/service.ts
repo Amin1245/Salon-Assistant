@@ -250,7 +250,7 @@ export async function recheckDomains(
   db: Db,
   provider: DomainProvider,
   now: Date = new Date(),
-  { limit = 25, budgetMs = 45_000, clock = () => Date.now() } = {},
+  { limit = 25, budgetMs = 20_000, clock = () => Date.now() } = {},
 ): Promise<{ checked: number; active: number; stoppedBy?: string }> {
   // 20 h, not 24 h: a daily cron can fire anywhere in its hour, and must not skip a day.
   const due = new Date(now.getTime() - 20 * 3_600_000);

@@ -5,7 +5,7 @@ import { recheckDomains } from "@/lib/domains/service";
 import { getDomainProvider } from "@/lib/domains/runtime";
 
 export const dynamic = "force-dynamic";
-/** Seconds; recheckDomains stops itself after 45 s so the summary is always returned. */
+/** Seconds; recheckDomains stops starting new checks after 20 s; one domain can take up to about 40 s more, so the summary is always returned. */
 export const maxDuration = 60;
 
 /** Daily re-check of salon domains (vercel.json crons). Needs CRON_SECRET and the Vercel keys. */
