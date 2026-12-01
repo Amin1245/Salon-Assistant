@@ -157,22 +157,6 @@ export async function createBooking(
   });
   const date = localDate(startsAt, shop.timezone);
 
-  const open = await db.booking.count({
-    where: {
-      shopId,
-      customerPhone: input.customerPhone,
-      status: "CONFIRMED",
-      startsAt: { gt: now },
-    },
-  });
-  if (open >= bookingDefaults.maxOpenBookingsPerPhone) {
-    throw new ServiceError(
-      "too_many_bookings",
-      409,
-      "Too many open bookings for this phone number",
-    );
-  }
-
   const slots = await getAvailability(db, shopId, input.serviceId, date, now, input.staffId);
   const slot = slots.find((candidate) => candidate.startsAt.getTime() === startsAt.getTime());
   if (!slot) throw new ServiceError("slot_unavailable", 409, "That time is no longer free");
@@ -182,22 +166,42 @@ export async function createBooking(
   // Try each free staff member in turn: another customer may take one between check and insert.
   for (const staffId of slot.staffIds) {
     try {
-      const booking = await db.booking.create({
-        data: {
-          shopId,
-          serviceId: service.id,
-          staffId,
-          startsAt: slot.startsAt,
-          endsAt: slot.endsAt,
-          customerName: input.customerName,
-          customerPhone: input.customerPhone,
-          customerEmail: input.customerEmail ?? null,
-          language: input.language,
-          priceMinor: service.priceMinor,
-          currency: service.currency,
-          cancelTokenHash: hashCancelToken(cancelToken),
-        },
-        include: { staff: { select: { id: true, name: true } } },
+      // One transaction per attempt: the per-phone count and the insert are atomic (advisory
+      // lock per salon and phone), and an overlap error only aborts this attempt.
+      const booking = await db.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${shopId}:${input.customerPhone}`}))`;
+        const open = await tx.booking.count({
+          where: {
+            shopId,
+            customerPhone: input.customerPhone,
+            status: "CONFIRMED",
+            startsAt: { gt: now },
+          },
+        });
+        if (open >= bookingDefaults.maxOpenBookingsPerPhone) {
+          throw new ServiceError(
+            "too_many_bookings",
+            409,
+            "Too many open bookings for this phone number",
+          );
+        }
+        return tx.booking.create({
+          data: {
+            shopId,
+            serviceId: service.id,
+            staffId,
+            startsAt: slot.startsAt,
+            endsAt: slot.endsAt,
+            customerName: input.customerName,
+            customerPhone: input.customerPhone,
+            customerEmail: input.customerEmail ?? null,
+            language: input.language,
+            priceMinor: service.priceMinor,
+            currency: service.currency,
+            cancelTokenHash: hashCancelToken(cancelToken),
+          },
+          include: { staff: { select: { id: true, name: true } } },
+        });
       });
       return {
         id: booking.id,
