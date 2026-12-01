@@ -71,13 +71,9 @@ function toSummary(domain: ShopDomain, providerConfigured: boolean): DomainSumma
   };
 }
 
-/** Hosting refusals, network failures and timeouts. Anything else is a bug and is rethrown. */
-function isProviderFailure(error: unknown): boolean {
-  return (
-    error instanceof DomainProviderError ||
-    error instanceof TypeError ||
-    (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError"))
-  );
+/** Hosting refusals, network failures and timeouts (all mapped by the provider). Bugs are rethrown. */
+function isProviderFailure(error: unknown): error is DomainProviderError {
+  return error instanceof DomainProviderError;
 }
 
 function errorCode(error: unknown): string {

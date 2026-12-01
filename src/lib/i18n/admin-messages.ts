@@ -148,6 +148,7 @@ export const adminMessages = {
     hosting_not_connected: "Hosting is not connected yet. Add the Vercel keys first.",
     provider_auth: "The hosting rejected our key. Check VERCEL_API_TOKEN.",
     provider_rate_limited: "The hosting is busy. Try again in a minute.",
+    provider_unreachable: "Could not reach the hosting. Try again later.",
     provider_error: "The hosting did not answer as expected. Try again later.",
     unauthorized: "Your session has ended. Sign in again.",
     server_error: "Something went wrong. Please try again.",

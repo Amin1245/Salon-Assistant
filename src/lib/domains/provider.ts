@@ -22,7 +22,12 @@ export interface DomainProvider {
 /** A hosting call failed. `code` is stable and safe to store; no response bodies or tokens. */
 export class DomainProviderError extends Error {
   constructor(
-    readonly code: "domain_in_use" | "provider_auth" | "provider_rate_limited" | "provider_error",
+    readonly code:
+      | "domain_in_use"
+      | "provider_auth"
+      | "provider_rate_limited"
+      | "provider_unreachable"
+      | "provider_error",
   ) {
     super(code);
     this.name = "DomainProviderError";
@@ -59,15 +64,22 @@ export function vercelDomainProvider(
   const query = config.VERCEL_TEAM_ID ? `?teamId=${encodeURIComponent(config.VERCEL_TEAM_ID)}` : "";
 
   async function call(method: string, path: string, body?: unknown): Promise<Response> {
-    const response = await fetchImpl(`${VERCEL_API}${path}${query}`, {
-      method,
-      headers: {
-        authorization: `Bearer ${config.VERCEL_API_TOKEN}`,
-        ...(body === undefined ? {} : { "content-type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(10_000),
-    });
+    let response: Response;
+    try {
+      response = await fetchImpl(`${VERCEL_API}${path}${query}`, {
+        method,
+        headers: {
+          authorization: `Bearer ${config.VERCEL_API_TOKEN}`,
+          ...(body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(10_000),
+      });
+    } catch {
+      // Network failure or timeout. Turned into a code here so the service never has to guess
+      // whether a TypeError came from the network or from a bug.
+      throw new DomainProviderError("provider_unreachable");
+    }
     if (response.status === 401 || response.status === 403)
       throw new DomainProviderError("provider_auth");
     if (response.status === 429) throw new DomainProviderError("provider_rate_limited");
