@@ -239,28 +239,38 @@ export async function removeShopDomain(
   ]);
 }
 
+/** Errors that will fail the same way for every domain, so the job stops instead of retrying. */
+const stopCodes: ReadonlySet<string> = new Set(["provider_auth", "provider_rate_limited"]);
+
 /**
- * Daily job: re-checks domains that are not active yet, and active ones not checked for a day,
- * so a salon that breaks its DNS shows up. Bounded per run to stay inside hosting rate limits.
+ * Daily job: re-checks domains that are not active yet, and active ones not checked for about a
+ * day, so a salon that breaks its DNS shows up. Bounded by count and by time so the function
+ * finishes inside its limit, and stops early on errors that would repeat for every domain.
  */
 export async function recheckDomains(
   db: Db,
   provider: DomainProvider,
   now: Date = new Date(),
-  limit = 50,
-): Promise<{ checked: number; active: number }> {
-  const dayAgo = new Date(now.getTime() - 86_400_000);
-  const due = await db.shopDomain.findMany({
-    where: {
-      OR: [{ tlsIssuedAt: null }, { lastCheckedAt: null }, { lastCheckedAt: { lt: dayAgo } }],
-    },
+  { limit = 25, budgetMs = 45_000, clock = () => Date.now() } = {},
+): Promise<{ checked: number; active: number; stoppedBy?: string }> {
+  // 20 h, not 24 h: a daily cron can fire anywhere in its hour, and must not skip a day.
+  const due = new Date(now.getTime() - 20 * 3_600_000);
+  const domains = await db.shopDomain.findMany({
+    where: { OR: [{ tlsIssuedAt: null }, { lastCheckedAt: null }, { lastCheckedAt: { lt: due } }] },
     orderBy: [{ lastCheckedAt: { sort: "asc", nulls: "first" } }],
     take: limit,
   });
+  const started = clock();
+  let checked = 0;
   let active = 0;
-  for (const domain of due) {
+  for (const domain of domains) {
+    if (clock() - started > budgetMs) return { checked, active, stoppedBy: "time_budget" };
     const updated = await registerAndCheck(db, provider, domain, now);
+    checked += 1;
     if (domainStatus(updated, true) === "active") active += 1;
+    if (updated.lastError && stopCodes.has(updated.lastError)) {
+      return { checked, active, stoppedBy: updated.lastError };
+    }
   }
-  return { checked: due.length, active };
+  return { checked, active };
 }
