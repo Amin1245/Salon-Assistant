@@ -80,7 +80,6 @@ export const adminMessages = {
     suspendConfirm: "Suspend this salon? Its site, booking and admin stop working.",
     planTitle: "Plan and trial",
     save: "Save",
-
     paymentsLater: "Payments (Stripe) come later. Until then, set the plan and dates here.",
     statusTitle: "Status",
     statusIntro: "A paused or suspended salon has its site, booking and admin closed.",
