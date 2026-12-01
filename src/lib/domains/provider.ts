@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isApexDomain } from "./hostname";
 
 /** An ownership record the hosting asks the salon to add (usually TXT on _vercel.<domain>). */
 export type VerificationRecord = { type: string; domain: string; value: string };
@@ -107,10 +108,11 @@ export function vercelDomainProvider(
   return {
     async add(hostname) {
       await addOne(hostname);
-      await addOne(`www.${hostname}`, hostname);
+      // Only an apex gets a www alias; nobody types www.booking.mysalon.dk.
+      if (isApexDomain(hostname)) await addOne(`www.${hostname}`, hostname);
     },
     async remove(hostname) {
-      await removeOne(`www.${hostname}`);
+      if (isApexDomain(hostname)) await removeOne(`www.${hostname}`);
       await removeOne(hostname);
     },
     async check(hostname) {
