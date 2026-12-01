@@ -48,3 +48,25 @@ export function localDate(instant: Date, timeZone: string): string {
     day: "2-digit",
   }).format(instant);
 }
+
+/** The UTC instant of a local wall-clock time (`minutes` after local midnight of `isoDate`). DST-safe. */
+export function localTimeToInstant(isoDate: string, minutes: number, timeZone: string): Date {
+  const [y, m, d] = isoDate.split("-").map(Number) as [number, number, number];
+  const naive = Date.UTC(y, m - 1, d, 0, minutes);
+  let guess = naive - timeZoneOffsetMs(new Date(naive), timeZone);
+  guess = naive - timeZoneOffsetMs(new Date(guess), timeZone);
+  return new Date(guess);
+}
+
+/** ISO weekday of a calendar date: 1 = Monday ... 7 = Sunday. */
+export function isoWeekday(isoDate: string): number {
+  const [y, m, d] = isoDate.split("-").map(Number) as [number, number, number];
+  const day = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return day === 0 ? 7 : day;
+}
+
+/** Adds whole days to a calendar date (YYYY-MM-DD). */
+export function addDays(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
