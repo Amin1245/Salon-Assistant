@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { parseBody } from "@/lib/api/super-route";
+import { parseBody } from "@/lib/api/parse-body";
 import { siteRoute } from "@/lib/api/site-route";
 import { createBookingSchema } from "@/lib/booking/schemas";
 import { createBooking } from "@/lib/booking/service";
