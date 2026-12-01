@@ -108,14 +108,6 @@ export async function addShopDomain(
   if (!parsed.ok) throw new ServiceError(parsed.error, 400, "Not a usable domain");
   const hostname = parsed.hostname;
 
-  const shop = await db.shop.findUnique({
-    where: { id: shopId },
-    select: { id: true, _count: { select: { domains: true } } },
-  });
-  if (!shop) throw new ServiceError("shop_not_found", 404, "Salon not found");
-  if (shop._count.domains >= maxCustomDomainsPerShop) {
-    throw new ServiceError("domain_limit", 409, "Domain limit reached");
-  }
   if (await db.shopDomain.findUnique({ where: { hostname }, select: { id: true } })) {
     throw new ServiceError("domain_taken", 409, "Domain already connected");
   }
@@ -123,6 +115,13 @@ export async function addShopDomain(
   let created: ShopDomain;
   try {
     created = await db.$transaction(async (tx) => {
+      // Lock the salon so two parallel adds cannot both pass the limit check.
+      const locked = await tx.$queryRaw<{ id: string }[]>`
+        SELECT id FROM "Shop" WHERE id = ${shopId} FOR UPDATE`;
+      if (locked.length === 0) throw new ServiceError("shop_not_found", 404, "Salon not found");
+      if ((await tx.shopDomain.count({ where: { shopId } })) >= maxCustomDomainsPerShop) {
+        throw new ServiceError("domain_limit", 409, "Domain limit reached");
+      }
       const domain = await tx.shopDomain.create({ data: { shopId, hostname } });
       await tx.auditLog.create({
         data: {
