@@ -20,4 +20,6 @@ export const auditActions = {
   shopCreate: "shop.create",
   shopUpdate: "shop.update",
   planCreate: "plan.create",
+  domainAdd: "domain.add",
+  domainRemove: "domain.remove",
 } as const;

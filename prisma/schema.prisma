@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL")
   directUrl = env("DIRECT_URL")
 }
@@ -47,14 +47,21 @@ model Shop {
 }
 
 model ShopDomain {
-  id            String    @id @default(cuid())
-  shopId        String
-  shop          Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  id              String    @id @default(cuid())
+  shopId          String
+  shop            Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
   /// Lowercase, without port and without a leading "www.".
-  hostname      String    @unique
-  dnsVerifiedAt DateTime? @db.Timestamptz(3)
-  tlsIssuedAt   DateTime? @db.Timestamptz(3)
-  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  hostname        String    @unique
+  dnsVerifiedAt   DateTime? @db.Timestamptz(3)
+  tlsIssuedAt     DateTime? @db.Timestamptz(3)
+  /// When the hosting provider (Vercel) accepted the domain. Null: not registered there yet.
+  providerAddedAt DateTime? @db.Timestamptz(3)
+  /// Ownership records the provider asks for (TXT), as returned by its API.
+  verification    Json?
+  lastCheckedAt   DateTime? @db.Timestamptz(3)
+  /// Last provider error code, never a raw response body.
+  lastError       String?
+  createdAt       DateTime  @default(now()) @db.Timestamptz(3)
 
   @@index([shopId])
 }
@@ -89,9 +96,9 @@ model Subscription {
 }
 
 model SuperAdminUser {
-  id           String   @id @default(cuid())
+  id             String   @id @default(cuid())
   /// Stored lowercase.
-  email        String   @unique
+  email          String   @unique
   passwordHash   String
   /// Bumped on logout and password change; sessions carrying an older value are rejected.
   sessionVersion Int      @default(0)
