@@ -1,4 +1,5 @@
 import { domainToASCII } from "node:url";
+import { blockedCustomDomainSuffixes } from "@config/hosts";
 import { normalizeHost } from "@/lib/tenancy/resolve-host";
 
 export type CustomDomainError = "invalid_domain" | "platform_domain";
@@ -20,7 +21,14 @@ export function parseCustomDomain(
   const host = normalizeHost(ascii);
   if (!host || host.includes(":")) return { ok: false, error: "invalid_domain" };
   const bare = host.startsWith("www.") ? host.slice(4) : host;
-  if (bare.split(".").length < 2) return { ok: false, error: "invalid_domain" };
+  if (bare.split(".").length < 2 || bare.startsWith("www.")) {
+    return { ok: false, error: "invalid_domain" };
+  }
+  if (
+    blockedCustomDomainSuffixes.some((suffix) => bare === suffix || bare.endsWith(`.${suffix}`))
+  ) {
+    return { ok: false, error: "invalid_domain" };
+  }
   const root = normalizeHost(platformRootDomain);
   if (root && (bare === root || bare.endsWith(`.${root}`))) {
     return { ok: false, error: "platform_domain" };

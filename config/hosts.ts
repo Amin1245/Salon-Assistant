@@ -23,3 +23,20 @@ export const hostingDnsTargets = {
   /** For a subdomain such as booking.mysalon.dk, and for www. */
   cname: "cname.vercel-dns.com",
 } as const;
+
+/**
+ * Suffixes a salon can never connect as its own domain: the hosting's own names and names that
+ * never resolve publicly.
+ */
+export const blockedCustomDomainSuffixes = [
+  "vercel.app",
+  "vercel.com",
+  "vercel-dns.com",
+  "now.sh",
+  "localhost",
+  "local",
+  "internal",
+  "test",
+  "example",
+  "invalid",
+] as const;
